@@ -1,0 +1,49 @@
+services:
+  chandra-gguf:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: chandra_gguf
+    restart: unless-stopped
+    
+    # GPU Configuration
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    
+    # Port mapping
+    ports:
+      - "8204:8080"
+    
+    # Mount model files
+    volumes:
+      - ./models:/models
+    
+    # llama.cpp server command
+    command:
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      - "-m"
+      - "/models/Chandra-OCR-Q4_K_M.gguf"
+      - "--mmproj"
+      - "/models/mmproj-F16.gguf"
+      - "-ngl"
+      - "99"
+      - "-c"
+      - "8192"
+      - "--parallel"
+      - "1"
+      - "--chat-template"
+      - "chatml"
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
