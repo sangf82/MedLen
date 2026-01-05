@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+:root {
+  /* Supabase Green Theme Palette */
+  --background: #1C1C1C;
+  --foreground: #EDEDED;
+  
+  --primary: #3ECF8E;
+  --primary-hover: #34B27B;
+  
+  --surface: #262626;
+  --surface-hover: #2C2C2C;
+  
+  --border: #3E3E3E;
+  
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  
+  --color-border: var(--border);
+  
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
