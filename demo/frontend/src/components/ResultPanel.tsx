@@ -24,6 +24,7 @@ export default function ResultPanel({ filename, className }: ResultPanelProps) {
   const [loading, setLoading] = useState(true);
   const [loadingFile, setLoadingFile] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [markdownContent, setMarkdownContent] = useState<string>("");
 
   // Fetch list of results
   useEffect(() => {
@@ -69,6 +70,31 @@ export default function ResultPanel({ filename, className }: ResultPanelProps) {
     }
     fetchData();
   }, [selectedFile]);
+
+  // Fetch markdown content when tab is active
+  useEffect(() => {
+     if (activeTab === 'markdown' && selectedFile) {
+         async function fetchMarkdown() {
+             try {
+                 // Assume markdown file has same name but .md extension and is accessible via static server
+                 // The backend 'results' endpoint returns JSON url usually.
+                 // We construct the MD url by replacing extension.
+                 const mdUrl = `http://localhost:8000${selectedFile?.url.replace('.json', '.md')}`;
+                 const res = await fetch(mdUrl);
+                 if (res.ok) {
+                     const text = await res.text();
+                     setMarkdownContent(text);
+                 } else {
+                     setMarkdownContent("Markdown file not found.");
+                 }
+             } catch (e) {
+                 console.error("Failed to fetch markdown", e);
+                 setMarkdownContent("Error loading markdown.");
+             }
+         }
+         fetchMarkdown();
+     }
+  }, [activeTab, selectedFile]);
   
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -89,8 +115,7 @@ export default function ResultPanel({ filename, className }: ResultPanelProps) {
 
   return (
     <div className={cn("bg-surface border border-border rounded-xl overflow-hidden shadow-lg flex flex-col", className)}>
-       {/* Top Navigation Bar with Pagination */}
-       <div className="flex items-center justify-between border-b border-border bg-[#1a1a1a] px-4 py-2 shrink-0">
+       <div className="h-[52px] flex items-center justify-between border-b border-border bg-[#1a1a1a] px-4 shrink-0">
            
            {/* Left: Tab Switcher */}
            <div className="flex bg-[#0f0f0f] p-1 rounded-lg border border-border/50">
@@ -192,38 +217,31 @@ export default function ResultPanel({ filename, className }: ResultPanelProps) {
                                exit={{ opacity: 0 }}
                                className="p-6 max-w-4xl mx-auto"
                             >
-                               <div className="bg-surface border border-border rounded-lg p-6 mb-8 shadow-sm">
-                                  <h3 className="text-xl font-bold text-white mb-2">{data?.test_info?.name || "Medical Report"}</h3>
-                                  <div className="flex items-center gap-2 text-sm">
-                                      <span className="bg-primary/10 text-primary px-2 py-1 rounded text-xs font-mono uppercase">
-                                          {data?.test_info?.type}
-                                      </span>
-                                      <span className="text-gray-500 text-xs">{selectedFile?.filename}</span>
-                                  </div>
-                               </div>
+
                                
-                               <div className="border border-border rounded-lg overflow-hidden bg-surface">
-                                   <table className="w-full text-sm text-left">
-                                     <thead className="text-xs text-gray-400 uppercase bg-[#2a2a2a] border-b border-border">
-                                        <tr>
-                                            <th className="px-6 py-4 font-semibold tracking-wider">Parameter</th>
-                                            <th className="px-6 py-4 font-semibold tracking-wider">Result</th>
-                                            <th className="px-6 py-4 font-semibold tracking-wider">Unit</th>
-                                            <th className="px-6 py-4 font-semibold tracking-wider text-right">Normal Range</th>
+                                <div className="bg-background overflow-hidden rounded-md border border-border">
+                                   <table className="w-full text-sm text-left caption-bottom">
+                                     <thead className="[&_tr]:border-b">
+                                        <tr className="border-b border-border/40 transition-colors hover:bg-muted/50 bg-[#1a1a1a]">
+                                            <th className="h-9 px-4 py-2 text-left align-middle font-normal text-gray-400">Parameter</th>
+                                            <th className="h-9 px-4 py-2 text-left align-middle font-normal text-gray-400">Result</th>
+                                            <th className="h-9 px-4 py-2 text-left align-middle font-normal text-gray-400">Unit</th>
+                                            <th className="h-9 px-4 py-2 text-left align-middle font-normal text-gray-400">Normal Range</th>
                                         </tr>
                                      </thead>
-                                     <tbody className="divide-y divide-border/30">
+                                     <tbody className="[&_tr:last-child]:border-0">
                                         {data?.['lab-test']?.map((row: any, i: number) => (
-                                            <tr key={i} className="hover:bg-white/[0.02] transition-colors group">
-                                                <td className="px-6 py-4 font-medium text-gray-200 group-hover:text-white">{row.parameter}</td>
-                                                <td className="px-6 py-4 text-primary font-bold">{row.result}</td>
-                                                <td className="px-6 py-4 text-gray-500">{row.unit}</td>
-                                                <td className="px-6 py-4 text-gray-500 text-right font-mono text-xs">{row.normal_range}</td>
+                                            <tr key={i} className="border-b border-border/40 transition-colors hover:bg-muted/50 hover:bg-[#1a1a1a]/50">
+                                                <td className="p-2 px-4 align-middle text-gray-200">{row.parameter}</td>
+                                                <td className="p-2 px-4 align-middle text-primary">{row.result}</td>
+                                                <td className="p-2 px-4 align-middle text-gray-400">{row.unit}</td>
+                                                <td className="p-2 px-4 align-middle text-gray-400">{row.normal_range}</td>
                                             </tr>
                                         ))}
                                      </tbody>
                                    </table>
                                </div>
+                               <p className="text-gray-500 mt-4 text-center text-sm">Extracted Results</p>
                             </motion.div>
                         )}
                         
@@ -255,20 +273,20 @@ export default function ResultPanel({ filename, className }: ResultPanelProps) {
                                initial={{ opacity: 0 }}
                                animate={{ opacity: 1 }}
                                exit={{ opacity: 0 }}
-                               className="flex flex-col items-center justify-center h-full p-8 text-center"
+                               className="h-full relative overflow-hidden flex flex-col"
                             >
-                                <FileText className="w-20 h-20 text-gray-700 mb-6" />
-                                <h3 className="text-xl font-semibold text-gray-300 mb-2">Markdown Available</h3>
-                                <p className="text-gray-500 mb-8 max-w-sm">
-                                    The markdown version of this table is generated and ready for download.
-                                </p>
-                                <a 
-                                   href={`http://localhost:8000${selectedFile.url.replace('.json', '.md')}`} 
-                                   target="_blank"
-                                   className="flex items-center gap-2 px-6 py-3 bg-primary text-black font-bold rounded-lg hover:bg-primary-hover transition-transform hover:scale-105 shadow-xl shadow-primary/20"
-                                >
-                                    View Raw Markdown <ExternalLink className="w-4 h-4" />
-                                </a>
+                                <div className="absolute top-4 right-4 z-10 flex gap-2">
+                                    <button 
+                                        onClick={() => copyToClipboard(markdownContent)}
+                                        className="p-2 bg-[#2a2a2a] hover:bg-[#333] text-gray-400 hover:text-white rounded-md transition-colors border border-border/50"
+                                        title="Copy Markdown"
+                                    >
+                                        {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                                    </button>
+                                </div>
+                                <pre className="font-mono text-xs text-blue-400/90 leading-relaxed bg-[#0f0f0f] p-6 rounded-lg border border-border h-full overflow-auto whitespace-pre-wrap">
+                                    {markdownContent || "Loading markdown..."}
+                                </pre>
                             </motion.div>
                         )}
                      </AnimatePresence>

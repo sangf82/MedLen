@@ -213,13 +213,46 @@ def process_table(table_element, classifier):
              return []
 
     col_map = {}
+    current_group = "General" # Default group context
     
     for row in rows:
         cols = row.find_all(['td', 'th'])
-        if not cols or len(cols) < 2:
+        if not cols:
             continue
             
-        col_texts = [c.get_text().strip() for c in cols]
+        col_texts = [c.get_text(separator=' -- ').strip() for c in cols]
+        
+        # Section Header Detection
+        # If row has few columns (merged) or text indicates a group
+        full_text = " ".join(col_texts).lower()
+        
+        # Heuristic for section header:
+        # 1. Single meaningful column?
+        # 2. Keywords like "Huyết học", "Sinh hóa", "Nước tiểu", "Miễn dịch", "Vi sinh"
+        if len(col_texts) < 3 or (len(col_texts) > 0 and not any(char.isdigit() for char in full_text)):
+             # Check for known group keywords
+             groups = {
+                 'huyet hoc': 'Huyết học',
+                 'sinh hoa': 'Sinh hóa',
+                 'nuoc tieu': 'Nước tiểu',
+                 'mien dich': 'Miễn dịch',
+                 'vi sinh': 'Vi sinh',
+                 'dong mau': 'Đông máu'
+             }
+             found_group = False
+             for k, v in groups.items():
+                 # unidecode check would be better, but simple substring matches often work
+                 # simplistic normalization
+                 norm_text = full_text.replace('ê', 'e').replace('ố', 'o').replace('á', 'a').replace('ấ', 'a')
+                 if k in norm_text:
+                     current_group = v
+                     found_group = True
+                     print(f"[INFO] Table Section Detected: {current_group}")
+                     break
+             
+             if found_group:
+                 continue
+
         row_lower = [t.lower() for t in col_texts]
         
         # Header Detection (more robust with Vietnamese diacritic variations)
@@ -236,18 +269,16 @@ def process_table(table_element, classifier):
                 # Normal range column (handle "chi số" vs "chỉ số")
                 elif any(x in txt for x in ['chỉ số', 'chi số', 'chi so', 'csbt', 'normal', 'tham chiếu', 'tham chieu', 'reference', 'range']):
                     col_map['range'] = idx
+                # Explicitly detect "SL" (Quantity) to ignore
+                elif any(x == txt or x in ['sl', 'số lượng', 'so luong'] for x in ['sl', 'số lượng', 'so luong']):
+                    col_map.setdefault('ignore', []).append(idx)
+                    
             # If we found a header, skip this row and continue
             if 'result' in col_map:
                 print(f"[DEBUG] Header detected. col_map: {col_map}")
                 continue
 
         # Data Extraction
-        # Default Mapping if not found: Param=1, Result=2, Range=3/4, Unit=4/5 (Heuristic fallback)
-        # But usually Result is at least identified.
-        
-        # Hard assumption: Param is usually Col 1 (or Col 0 if small?)
-        # Let's assume Col 1 if >=3 cols, else Col 0? 
-        # Most medical tables: STT | Param | Result | ...
         param_idx = 1 if len(col_texts) > 2 else 0
         
         # Skip header rows if we didn't catch them above
@@ -259,7 +290,6 @@ def process_table(table_element, classifier):
 
         # Cleaning
         clean_param = re.sub(r'\[.*?\]', '', raw_param).strip()
-        norm_param = clean_param.lower()
         
         matched_key = None
         
@@ -270,45 +300,100 @@ def process_table(table_element, classifier):
         
         if not matched_key:
              # 2. Semantic Match (Fallback)
-             # threshold=0.80 (relaxed, since table-level admin filter handles noise)
-            matched_key = classifier.find_best_match(clean_param, threshold=0.80)
+             # threshold decreased to 0.60 to capture more rows
+            matched_key = classifier.find_best_match(clean_param, threshold=0.60)
 
-        if matched_key:
-            # Extraction using Map or Defaults
-            result = ""
-            unit = ""
-            normal_range = ""
-            
-            count = len(col_texts)
-            
-            if col_map:
-                if 'result' in col_map and col_map['result'] < count:
-                    result = col_texts[col_map['result']]
-                if 'unit' in col_map and col_map['unit'] < count:
-                    unit = col_texts[col_map['unit']]
-                if 'range' in col_map and col_map['range'] < count:
-                    normal_range = col_texts[col_map['range']]
-            else:
-                # Fallback logic
-                result = col_texts[2] if count > 2 else ""
+        # Extraction using Map or Defaults
+        result = ""
+        unit = ""
+        normal_range = ""
+        
+        count = len(col_texts)
+        
+        # Content-based column identification (Dynamic per row)
+        result_candidate = ""
+        result_idx = -1
+        
+        # If we have a map, try it first
+        if col_map and 'result' in col_map and col_map['result'] < count:
+            result_candidate = col_texts[col_map['result']]
+            result_idx = col_map['result']
+        
+        # Verify result candidate is numeric-ish. If not, scan for a better one.
+        is_numeric = lambda x: bool(re.search(r'\d', x)) and len(x) < 15
+        
+        # Use fallback if:
+        # 1. No map
+        # 2. Mapped column is empty
+        # 3. Mapped column is likely the SL (Quantity) column incorrectly mapped
+        # Note: We TRUST the map even if non-numeric (e.g. "Negative", "Dương tính") if it has content.
+        # Only fallback if empty.
+        
+        ignored_indices = col_map.get('ignore', [])
+        
+        if not result_candidate.strip():
+            # scan for nearest numeric column (skip col 0 - STT?)
+            start_search = 1 if count > 1 else 0
+            for i in range(start_search, count):
+                if col_texts[i] == raw_param: continue
+                if i in ignored_indices: continue # Skip known ignored columns
                 
-                if count >= 6:
-                     # e.g. [STT, Param, Unit, SL, Result, Range] ??
-                     # No, typical: [STT, Param, Res, Flag, Ref, Unit] ?
-                     # Actually, image shows: [STT, Diễn giải, Đơn vị, SL, Kết quả, Range]
-                     # If indices: 0, 1, 2, 3, 4, 5.
-                     # Default logic (Res=2) fails here (gets Unit).
-                     # We really need the map. Providing a smarter fallback?
-                     # Try to find numeric column? Too risky.
-                     pass 
+                # Prioritize columns that look REALLY numeric (digits and dots only)
+                if is_numeric(col_texts[i]):
+                    result_candidate = col_texts[i]
+                    result_idx = i
+                    break
+        
+        result = result_candidate
+        
+        # Detect Unit
+        unit_candidate = ""
+        if col_map and 'unit' in col_map and col_map['unit'] < count:
+            unit_candidate = col_texts[col_map['unit']]
+        
+        common_units = ['g/l', '%', 'mmol/l', 'u/l', 'u/ml', 'mg/dl', 'fl', 't/l', 'pg', 'umol/l', 'giây', 'giay', 'unit', 'copies/ml']
+        if not unit_candidate or len(unit_candidate) > 15:
+            for i in range(1, count):
+                if i == result_idx: continue
+                val_lower = col_texts[i].lower()
+                if val_lower in common_units or any(u in val_lower for u in common_units):
+                    unit_candidate = col_texts[i]
+                    break
+        unit = unit_candidate
+        
+        # Detect Range
+        range_candidate = ""
+        if col_map and 'range' in col_map and col_map['range'] < count:
+             range_candidate = col_texts[col_map['range']]
+        
+        if not range_candidate:
+            for i in range(1, count):
+                if i == result_idx or col_texts[i] == unit_candidate: continue
+                if ('-' in col_texts[i] or '<' in col_texts[i] or '>' in col_texts[i]) and re.search(r'\d', col_texts[i]):
+                    range_candidate = col_texts[i]
+                    break
+        normal_range = range_candidate
             
-            # User Request: Keep original OCR value
-            measurements.append({
-                "parameter": raw_param, 
-                "result": result,
-                "normal_range": normal_range,
-                "unit": unit
-            })
+        # Refined Guard based on user request:
+        # "result can be null in unit or normal range but cannot null in both"
+        # Interpreted as: Row is valid if Result is present OR (Unit OR Range is present).
+        # Equivalently: Skip if Result is empty AND Unit is empty AND Range is empty.
+        
+        has_result = bool(result.strip())
+        has_unit = bool(unit.strip())
+        has_range = bool(normal_range.strip())
+        
+        # Core data check: Need at least matched key OR some data
+        if not matched_key:
+             if not has_result and not has_unit and not has_range:
+                 continue
+
+        measurements.append({
+            "parameter": raw_param, 
+            "result": result,
+            "normal_range": normal_range,
+            "unit": unit
+        })
             
     if not measurements:
         print(f"[INFO] Table skipped: No mapped parameters found.")
@@ -327,14 +412,20 @@ def extract_data(html_path, lookup, ref_keys, classifier=None):
     all_measurements = []
     
     tables = soup.find_all('table')
-    for table in tables:
+    print(f"[DEBUG] Found {len(tables)} tables in HTML.")
+    
+    for idx, table in enumerate(tables):
+        print(f"[DEBUG] Processing table {idx + 1}/{len(tables)}...")
         data = process_table(table, classifier)
-        all_measurements.extend(data)
-                
-    # Schema enforcement
-    # If no data, return empty list of measurements? 
-    # Or return empty object?
-    # User schema: "lab-test": [ { ... } ]
+        if data:
+            all_measurements.extend(data)
+        else:
+            print(f"[DEBUG] Table {idx + 1} returned no valid data.")
+            
+    if not all_measurements:
+        print("[WARN] No data extracted from any table. Check OCR quality or admin filters.")
+    else:
+        print(f"[INFO] Total extracted: {len(all_measurements)} measurements.")
     
     return {
         "lab-test": all_measurements

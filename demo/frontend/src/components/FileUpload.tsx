@@ -11,9 +11,10 @@ interface FileUploadProps {
   onUpload: (file: File) => void;
   isProcessing: boolean;
   className?: string; // Add className
+  showPreview?: boolean;
 }
 
-export default function FileUpload({ onUpload, isProcessing, className }: FileUploadProps) {
+export default function FileUpload({ onUpload, isProcessing, className, showPreview = true }: FileUploadProps) {
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -159,7 +160,7 @@ export default function FileUpload({ onUpload, isProcessing, className }: FileUp
                 )}
                 
                 {/* Image Preview */}
-                {preview ? (
+                {preview && showPreview ? (
                     <div className="relative w-full h-full">
                         <Image 
                            src={preview} 
@@ -170,8 +171,18 @@ export default function FileUpload({ onUpload, isProcessing, className }: FileUp
                     </div>
                 ) : (
                     <div className="flex flex-col items-center text-gray-500">
-                        <FileIcon className="w-12 h-12 mb-2 opacity-50" />
-                        <p>{selectedFile.name}</p>
+                        {!showPreview ? (
+                             <div className="flex flex-col items-center gap-2">
+                                <FileIcon className="w-16 h-16 opacity-50 text-yellow-500" />
+                                <p className="text-yellow-500 font-medium">Original Image Hidden (Privacy Mode)</p>
+                                <p className="text-xs text-gray-600">{selectedFile.name}</p>
+                             </div>
+                        ) : (
+                             <>
+                                <FileIcon className="w-12 h-12 mb-2 opacity-50" />
+                                <p>{selectedFile.name}</p>
+                             </>
+                        )}
                     </div>
                 )}
             </motion.div>

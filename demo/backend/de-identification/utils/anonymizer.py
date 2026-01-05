@@ -4,7 +4,11 @@ import os
 import json
 import time
 from dotenv import load_dotenv
-import google.generativeai as genai
+# Suppress Google Generative AI deprecation warning
+import warnings
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    import google.generativeai as genai
 
 load_dotenv()
 

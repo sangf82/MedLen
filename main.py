@@ -5,6 +5,7 @@ import time
 import argparse
 import threading
 import subprocess
+import cv2
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -15,6 +16,27 @@ from utils.converter import VALID_FORMATS
 from utils.ocr_client import OCRClient
 from utils.parse_html import ContentFormatter
 from utils.extractor import load_synonyms, extract_data, save_outputs, TableClassifier
+
+# De-identification modules (Dynamic import to avoid 'utils' namespace conflict)
+import importlib.util
+
+def _import_deid_module(module_name, file_name):
+    file_path = Path(__file__).parent / "demo" / "backend" / "de-identification" / "utils" / file_name
+    spec = importlib.util.spec_from_file_location(module_name, file_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+_ocr_mod = _import_deid_module("deid_ocr", "ocr_engine.py")
+DeIDOCREngine = _ocr_mod.OCREngine
+
+_anon_mod = _import_deid_module("deid_anon", "anonymizer.py")
+Anonymizer = _anon_mod.Anonymizer
+
+_img_mod = _import_deid_module("deid_img", "image_processing.py")
+load_image = _img_mod.load_image
+save_image = _img_mod.save_image
+detect_faces = _img_mod.detect_faces
 
 load_dotenv()
 
@@ -61,6 +83,10 @@ class MedLenPipeline:
         self.input_dir = Path(os.getenv("INPUT_DIR", "database/input"))
         self.output_dir = Path(os.getenv("OUTPUT_DIR", "database/mid_ocr"))
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        
+        # De-identified images output (now shared with mid_img or specific folder)
+        self.deid_output_dir = Path(os.getenv("MID_IMG_DIR", "database/mid_img"))
+        self.deid_output_dir.mkdir(parents=True, exist_ok=True)
 
         self.mapping_dir = Path(os.getenv("MAPPING_CONTEXT_DIR", "mapping_context"))
         self.final_output_dir = Path(os.getenv("FINAL_OUTPUT_DIR", "database/output"))
@@ -71,6 +97,11 @@ class MedLenPipeline:
         
         # Initialize Classifier once to cache embeddings
         self.classifier = TableClassifier(self.lookup, self.ref_keys)
+        
+        # Initialize De-identification engines
+        print("[INFO] Initializing de-identification engines...")
+        self.deid_ocr = DeIDOCREngine(languages=['vi', 'en'], gpu=True)
+        self.anonymizer = Anonymizer()
 
     def _ensure_environment(self) -> bool:
         """Step 1 & 2: Check server availability, models, and Docker."""
@@ -117,7 +148,7 @@ class MedLenPipeline:
             return False
 
         # Phase 2: Preprocess
-        print(f"[STEP] Phase 2/5: Image Preprocessing...")
+        print(f"[STEP] Phase 2/6: Image Preprocessing...")
         with Spinner(f"  Enhancing and Resizing"):
             try:
                 mid_path = self.processor.process_for_ocr(str(path))
@@ -125,17 +156,25 @@ class MedLenPipeline:
                 print(f"[FAIL] Preprocessing: {e}")
                 return False
 
-        # Phase 3: OCR Inference
-        print(f"[STEP] Phase 3/5: Transcribing with Chandra GGUF...")
+        # Phase 3: De-identification
+        print(f"[STEP] Phase 3/6: De-identifying Personal Info...")
+        try:
+            deid_path = self._deidentify_image(mid_path, path.stem)
+        except Exception as e:
+            print(f"[WARN] De-identification failed: {e}. Using original image.")
+            deid_path = mid_path
+
+        # Phase 4: OCR Inference (use de-identified image)
+        print(f"[STEP] Phase 4/6: Transcribing with Chandra GGUF...")
         with Spinner("  Extracting tables from image"):
-            html_content = self.ocr_client.extract_tables(mid_path)
+            html_content = self.ocr_client.extract_tables(deid_path)
         
         if "OCR Error" in html_content:
             print(f"[FAIL] {html_content}")
             return False
 
-        # Phase 4: Format & Save
-        print(f"[STEP] Phase 4/5: Formatting results...")
+        # Phase 5: Format & Save
+        print(f"[STEP] Phase 5/6: Formatting results...")
         md_content = self.formatter.to_markdown(html_content)
         
         base = path.stem
@@ -148,10 +187,14 @@ class MedLenPipeline:
         print(f"  > Output Saved: {md_out.name}")
         print(f"  > Format: HTML + Markdown")
         
-        # Phase 5: Structured Extraction key mapping
-        print(f"[STEP] Phase 5/5: Structured Data Extraction...")
+        # Phase 6: Structured Extraction key mapping
+        print(f"[STEP] Phase 6/6: Structured Data Extraction...")
         try:
             extraction_results = extract_data(str(html_out), self.lookup, self.ref_keys, classifier=self.classifier)
+            
+            # Add path to de-identified image in the results so UI can use it
+            extraction_results['deid_image_url'] = f"/mid_img/{base}_deid.jpg"
+            
             save_outputs(extraction_results, str(self.final_output_dir), base)
             print(f"  > Structured data saved to {self.final_output_dir}")
         except Exception as e:
@@ -162,6 +205,54 @@ class MedLenPipeline:
 
         print(f"[DONE] File completed successfully.")
         return True
+
+    def _deidentify_image(self, image_path: str, base_name: str) -> str:
+        """
+        Run OCR-based de-identification on the image.
+        Returns the path to the de-identified image.
+        """
+        # 1. Load Image
+        image = load_image(image_path)
+        if image is None:
+            raise ValueError("Could not load image for de-identification")
+            
+        # 2. Extract Text (Quick pass for PII detection)
+        # Using EasyOCR (CPU/GPU) which is separate from the main pipeline's robust OCR
+        print("    > Scanning for Sensitive Info (EasyOCR)...")
+        ocr_results = self.deid_ocr.extract_text(image)
+        
+        # 3. Analyze for PII
+        print("    > Analyzing text for PII...")
+        sensitive_indices = self.anonymizer.analyze_text(ocr_results)
+        
+        # 4. Detect Faces
+        print("    > Detecting faces...")
+        face_bboxes = detect_faces(image)
+        
+        # Get bboxes from sensitive indices
+        text_bboxes = [ocr_results[i][0] for i in sensitive_indices]
+        
+        # Combine
+        all_bboxes = text_bboxes + face_bboxes
+        print(f"    > Found {len(text_bboxes)} sensitive text regions and {len(face_bboxes)} faces.")
+        
+        # 5. Redact
+        if not all_bboxes:
+            print("    > No PII detected. Proceeding with original structure.")
+            # We still save a copy to deid dir for consistency
+            output_path = self.deid_output_dir / f"{base_name}_deid.jpg"
+            save_image(image, str(output_path))
+            return str(output_path)
+            
+        print("    > Applying redaction (Blur)...")
+        anonymized_image = self.anonymizer.redact_image(image, all_bboxes, mode='blur')
+        
+        # 6. Save
+        output_path = self.deid_output_dir / f"{base_name}_deid.jpg"
+        save_image(anonymized_image, str(output_path))
+        print(f"    > Saved de-identified image: {output_path.name}")
+        
+        return str(output_path)
 
     def run_batch(self, limit: int = None):
         """Run pipeline on all valid images in the input directory."""

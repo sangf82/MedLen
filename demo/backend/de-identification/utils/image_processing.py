@@ -1,6 +1,7 @@
 import cv2
 import numpy as np
 import pillow_heif
+import os
 from PIL import Image
 
 def load_image(path):
@@ -22,12 +23,26 @@ def load_image(path):
                 image = image.convert('RGB')
             return np.array(image)
         else:
-            # Regular image loading
-            image = cv2.imread(path)
+            # Regular image loading with Unicode support
+            # cv2.imread doesn't support unicode paths on Windows.
+            # Use numpy to read file to buffer, then decode.
+            stream = open(path, "rb")
+            bytes = bytearray(stream.read())
+            numpyarray = np.asarray(bytes, dtype=np.uint8)
+            image = cv2.imdecode(numpyarray, cv2.IMREAD_UNCHANGED)
+            
             if image is None:
                 raise ValueError(f"Could not load image at {path}")
+                
             # OpenCV loads in BGR, convert to RGB
-            return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            # Check channels (if 4 channels, maybe RGBA)
+            if len(image.shape) == 3:
+                return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            elif len(image.shape) == 2: # Grayscale
+                return cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+            else: # RGBA or others
+                return cv2.cvtColor(image, cv2.COLOR_BGRA2RGB)
+                
     except Exception as e:
         print(f"Error loading image {path}: {e}")
         return None
@@ -36,11 +51,22 @@ def save_image(image, path):
     """
     Save an image (RGB numpy array) to a path.
     """
+    import os  # Ensure os is available
     try:
         # Convert RGB to BGR for OpenCV
         bgr_image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
-        cv2.imwrite(path, bgr_image)
-        return True
+        
+        # Ensure directory exists
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        
+        # Use cv2.imencode + file write for Unicode support
+        ext = os.path.splitext(path)[1]
+        is_success, im_buf = cv2.imencode(ext, bgr_image)
+        if is_success:
+            im_buf.tofile(path)
+            return True
+        else:
+            return False
     except Exception as e:
         print(f"Error saving image to {path}: {e}")
         return False
