@@ -1,9 +1,5 @@
 {
-    "test_info": {
-        "name": "<add here>",
-        "type": "<add here>"
-    },
-    "measurements": [
+    "lab-test": [
         {
             "parameter": "<add here>",
             "result": "<add here>",

@@ -12,6 +12,7 @@ export default function Home() {
   const [logs, setLogs] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [resultFilename, setResultFilename] = useState<string | null>(null);
+  const [currentFile, setCurrentFile] = useState<string | null>(null);
   
   // WebSocket connection
   useEffect(() => {
@@ -30,6 +31,7 @@ export default function Home() {
     setIsProcessing(true);
     setLogs([]); // Clear logs for new run
     setResultFilename(null);
+    setCurrentFile(file.name);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -43,27 +45,57 @@ export default function Home() {
       const data = await res.json();
       
       if (res.ok) {
-        // Start polling or waiting for completion signal via logs or just wait
-        // processing is async on backend but /upload returns quickly usually? 
-        // Wait, looking at server.py, /upload triggers pipeline synchronously?
-        // Let's check logic. Actually server.py /upload calls await pipeline.run_file
-        // So it waits for completion.
-        
-        if (data.status === "success" || data.message?.includes("suc")) {
-            // The filename returned might be the full path or just name.
-            // Adjust based on server response.
-            // In server.py: return {"status": "success", "file": file.filename}
-            setResultFilename(file.name); 
-        }
+         // Upload successful, now trigger processing
+         const processRes = await fetch(`http://localhost:8000/process/${file.name}`, {
+             method: "POST"
+         });
+         
+         if (processRes.ok) {
+             setLogs(prev => [...prev, "[INFO] Processing started..."]);
+         } else {
+             setLogs(prev => [...prev, "[ERROR] Failed to start processing"]);
+             setIsProcessing(false);
+         }
       } else {
         setLogs(prev => [...prev, `[ERROR] Upload failed: ${data.detail}`]);
+        setIsProcessing(false);
       }
     } catch (e) {
-      setLogs(prev => [...prev, `[ERROR] Connection failed`]);
-    } finally {
+      setLogs(prev => [...prev, `[ERROR] Connection failed: ${e}`]);
       setIsProcessing(false);
     }
   };
+
+  // Monitor logs and POLL for completion (robust fallback)
+  useEffect(() => {
+      if (!isProcessing || !currentFile) return;
+
+      // Check logs
+      if (logs.some(l => l.includes("[DONE]") || l.includes("completed successfully"))) {
+          setIsProcessing(false);
+          setResultFilename(currentFile);
+          return;
+      }
+
+      // Poll for results every 2 seconds
+      const interval = setInterval(async () => {
+          try {
+              const res = await fetch(`http://localhost:8000/results/${encodeURIComponent(currentFile)}`);
+              if (res.ok) {
+                  const data = await res.json();
+                  if (data.results && data.results.length > 0) {
+                      // Results found! Process finished.
+                      setIsProcessing(false);
+                      setResultFilename(currentFile);
+                  }
+              }
+          } catch (e) {
+              // Ignore polling errors
+          }
+      }, 2000);
+
+      return () => clearInterval(interval);
+  }, [logs, isProcessing, currentFile]);
 
   return (
     <div className="flex flex-col h-screen bg-background text-foreground overflow-hidden font-sans">

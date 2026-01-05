@@ -67,10 +67,10 @@ class MedLenPipeline:
         self.final_output_dir.mkdir(parents=True, exist_ok=True)
         
         print("[INFO] Loading synonyms for extraction...")
-        self.syn_map, self.syn_list = load_synonyms(str(self.mapping_dir))
+        self.lookup, self.ref_keys = load_synonyms(str(self.mapping_dir))
         
         # Initialize Classifier once to cache embeddings
-        self.classifier = TableClassifier(self.syn_map)
+        self.classifier = TableClassifier(self.lookup, self.ref_keys)
 
     def _ensure_environment(self) -> bool:
         """Step 1 & 2: Check server availability, models, and Docker."""
@@ -151,7 +151,7 @@ class MedLenPipeline:
         # Phase 5: Structured Extraction key mapping
         print(f"[STEP] Phase 5/5: Structured Data Extraction...")
         try:
-            extraction_results = extract_data(str(html_out), self.syn_map, self.syn_list, classifier=self.classifier)
+            extraction_results = extract_data(str(html_out), self.lookup, self.ref_keys, classifier=self.classifier)
             save_outputs(extraction_results, str(self.final_output_dir), base)
             print(f"  > Structured data saved to {self.final_output_dir}")
         except Exception as e:

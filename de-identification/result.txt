@@ -1,0 +1,53 @@
+Patient Profile & Status
+
+Gender: Male (Nam)
+
+Current Status: Completed/Discharged (Đã kết thúc) regarding this specific examination session.
+
+Diagnosis/Admission Note:
+
+Condition: End-stage renal disease (ESRD) / Chronic Kidney Disease Stage 5. (Text indicates "Xi đoan 5" which implies Suy thận giai đoạn 5).
+
+Indication: Indicated for hospital admission (có chỉ định nhập viện).
+
+Treatment Context: Mention of "Lọc máu" indicates the patient is likely on Dialysis/Hemodialysis.
+
+Clinical Orders (Date: 02/10/2025)
+
+The following tests were ordered and performed by Dr. Trần Hồng Xinh:
+
+X-Ray (XQuang): Status - Sent/Started.
+
+Ultrasound (Siêu âm): Status - Completed.
+
+Electrocardiogram (Điện tim/ECG): Status - Completed.
+
+Key Imaging Results (Abdominal Ultrasound)
+
+Procedure: Abdominal Ultrasound (Liver, Gallbladder, Pancreas, Spleen, Kidneys, Bladder).
+
+Shutterstock
+
+Findings (Important for Students):
+
+Abdominal Cavity: No free fluid detected (Ổ bụng không có dịch tự do). This is a negative finding for ascites.
+
+Kidneys (Critical Finding):
+
+Size: Small (kích thước nhỏ).
+
+Structure: Decreased corticomedullary differentiation (phân biệt tủy vỏ giảm).
+
+Clinical Significance: Small kidneys with poor differentiation are hallmark signs of Chronic Kidney Disease (CKD). This distinguishes the condition from Acute Kidney Injury (AKI), where kidneys are typically normal size or enlarged.
+
+Suggested Student Actions Plan
+
+Based on this data, students caring for this patient should focus on:
+
+Fluid Management: Strict monitoring of Intake/Output is required as the patient is ESRD and on dialysis.
+
+Vital Signs: Monitor blood pressure closely (renal patients often have hypertension).
+
+Lab Review: Check latest Potassium, BUN, and Creatinine levels (though not shown in this specific image, they are the next logical step).
+
+Access Site Check: If the patient is on dialysis ("Lọc máu"), check their AV fistula (arm) or catheter site for thrill/bruit and signs of infection.

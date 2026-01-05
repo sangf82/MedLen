@@ -146,76 +146,34 @@ export default function FileUpload({ onUpload, isProcessing, className }: FileUp
             </motion.div>
         ) : (
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-surface rounded-xl border border-border p-4 shadow-lg h-full flex flex-col"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="relative w-full h-full flex items-center justify-center bg-transparent"
             >
-              <div className="flex flex-col gap-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="p-3 bg-primary/10 rounded-lg text-primary shrink-0">
-                        {isConverting ? (
-                            <Loader2 className="w-6 h-6 animate-spin" />
-                        ) : (
-                            <FileIcon className="w-6 h-6" />
-                        )}
-                    </div>
-                    <div className="overflow-hidden">
-                      <h3 className="font-semibold text-white truncate">
-                        {selectedFile.name.replace(/\.heic$/i, ".png")}
-                      </h3>
-                      <p className="text-sm text-gray-400">
-                        {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {isProcessing ? (
-                      <div className="flex items-center gap-2 text-primary bg-primary/10 px-3 py-1.5 rounded-full text-sm font-medium animate-pulse">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Processing...
-                      </div>
-                    ) : (
-                      <button 
-                        onClick={() => {
-                            setSelectedFile(null);
-                            setPreview(null);
-                            if (inputRef.current) inputRef.current.value = "";
-                        }}
-                        className="p-2 hover:bg-surface-hover rounded-full text-gray-400 hover:text-red-400 transition-colors"
-                        title="Remove file"
-                      >
-                        <X className="w-5 h-5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {preview && (
-                    <div className="flex-1 w-full relative rounded-lg overflow-hidden bg-black/50 border border-border mt-4 group min-h-[300px]">
+                {/* Loading Conversion */}
+                {isConverting && (
+                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 z-20 gap-2">
+                        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                        <span className="text-sm text-gray-300">Converting Preview...</span>
+                     </div>
+                )}
+                
+                {/* Image Preview */}
+                {preview ? (
+                    <div className="relative w-full h-full">
                         <Image 
                            src={preview} 
                            alt="Preview" 
                            fill 
-                           className="object-contain" // Use contain to show full document
-                           sizes="(max-width: 768px) 100vw, 50vw"
+                           className="object-contain"
                         />
                     </div>
+                ) : (
+                    <div className="flex flex-col items-center text-gray-500">
+                        <FileIcon className="w-12 h-12 mb-2 opacity-50" />
+                        <p>{selectedFile.name}</p>
+                    </div>
                 )}
-              </div>
-              
-              {/* Progress bar simulation or actual status */}
-              {isProcessing && (
-                <div className="relative h-1 bg-surface-hover mt-4 rounded-full overflow-hidden">
-                    <motion.div 
-                        initial={{ width: "0%" }} 
-                        animate={{ width: "100%" }} 
-                        transition={{ duration: 15, ease: "linear" }} // Approx pipeline time
-                        className="absolute h-full bg-primary" 
-                    />
-                </div>
-              )}
             </motion.div>
         )}
       </AnimatePresence>

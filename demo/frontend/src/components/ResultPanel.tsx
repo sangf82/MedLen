@@ -213,7 +213,7 @@ export default function ResultPanel({ filename, className }: ResultPanelProps) {
                                         </tr>
                                      </thead>
                                      <tbody className="divide-y divide-border/30">
-                                        {data?.measurements?.map((row: any, i: number) => (
+                                        {data?.['lab-test']?.map((row: any, i: number) => (
                                             <tr key={i} className="hover:bg-white/[0.02] transition-colors group">
                                                 <td className="px-6 py-4 font-medium text-gray-200 group-hover:text-white">{row.parameter}</td>
                                                 <td className="px-6 py-4 text-primary font-bold">{row.result}</td>
