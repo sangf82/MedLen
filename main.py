@@ -13,6 +13,8 @@ from utils.resize import ImageProcessor
 from utils.setup_models import ModelSetup
 from utils.converter import VALID_FORMATS
 from utils.ocr_client import OCRClient
+from utils.parse_html import ContentFormatter
+from utils.extractor import load_synonyms, extract_data, save_outputs, TableClassifier
 
 load_dotenv()
 
@@ -45,35 +47,6 @@ class Spinner:
         sys.stdout.write("\r" + " " * (len(self.message) + 15) + "\r")
         sys.stdout.flush()
 
-class ContentFormatter:
-    """Utility to format and clean OCR outputs."""
-
-    @staticmethod
-    def to_markdown(html: str) -> str:
-        """Convert basic HTML table structure to Markdown."""
-        html = re.sub(r'<br\s*/?>', ' / ', html)
-        tables = re.findall(r'<table[^>]*>(.*?)</table>', html, re.DOTALL)
-        
-        md_results = []
-        for table in tables:
-            rows = []
-            headers = re.findall(r'<th[^>]*>(.*?)</th>', table, re.DOTALL)
-            if headers:
-                headers = [re.sub(r'<[^>]+>', '', h).strip() for h in headers]
-                rows.append("| " + " | ".join(headers) + " |")
-                rows.append("|" + "|".join(["---"] * len(headers)) + "|")
-            
-            tr_elements = re.findall(r'<tr>(.*?)</tr>', table, re.DOTALL)
-            for tr in tr_elements:
-                cells = re.findall(r'<td[^>]*>(.*?)</td>', tr, re.DOTALL)
-                if cells:
-                    cells = [re.sub(r'<[^>]+>', '', c).strip() for c in cells]
-                    rows.append("| " + " | ".join(cells) + " |")
-            
-            if rows:
-                md_results.append("\n".join(rows))
-                
-        return "\n\n".join(md_results)
 
 
 class MedLenPipeline:
@@ -88,6 +61,16 @@ class MedLenPipeline:
         self.input_dir = Path(os.getenv("INPUT_DIR", "database/input"))
         self.output_dir = Path(os.getenv("OUTPUT_DIR", "database/mid_ocr"))
         self.output_dir.mkdir(parents=True, exist_ok=True)
+
+        self.mapping_dir = Path(os.getenv("MAPPING_CONTEXT_DIR", "mapping_context"))
+        self.final_output_dir = Path(os.getenv("FINAL_OUTPUT_DIR", "database/output"))
+        self.final_output_dir.mkdir(parents=True, exist_ok=True)
+        
+        print("[INFO] Loading synonyms for extraction...")
+        self.syn_map, self.syn_list = load_synonyms(str(self.mapping_dir))
+        
+        # Initialize Classifier once to cache embeddings
+        self.classifier = TableClassifier(self.syn_map)
 
     def _ensure_environment(self) -> bool:
         """Step 1 & 2: Check server availability, models, and Docker."""
@@ -129,12 +112,12 @@ class MedLenPipeline:
         print(f"\n--- [START] Processing: {path.name} ---")
 
         # Phase 1: Environment Check
-        print(f"[STEP] Phase 1/4: Validating Environment...")
+        print(f"[STEP] Phase 1/5: Validating Environment...")
         if not self._ensure_environment():
             return False
 
         # Phase 2: Preprocess
-        print(f"[STEP] Phase 2/4: Image Preprocessing...")
+        print(f"[STEP] Phase 2/5: Image Preprocessing...")
         with Spinner(f"  Enhancing and Resizing"):
             try:
                 mid_path = self.processor.process_for_ocr(str(path))
@@ -143,7 +126,7 @@ class MedLenPipeline:
                 return False
 
         # Phase 3: OCR Inference
-        print(f"[STEP] Phase 3/4: Transcribing with Chandra GGUF...")
+        print(f"[STEP] Phase 3/5: Transcribing with Chandra GGUF...")
         with Spinner("  Extracting tables from image"):
             html_content = self.ocr_client.extract_tables(mid_path)
         
@@ -152,7 +135,7 @@ class MedLenPipeline:
             return False
 
         # Phase 4: Format & Save
-        print(f"[STEP] Phase 4/4: Formatting results...")
+        print(f"[STEP] Phase 4/5: Formatting results...")
         md_content = self.formatter.to_markdown(html_content)
         
         base = path.stem
@@ -164,6 +147,19 @@ class MedLenPipeline:
         
         print(f"  > Output Saved: {md_out.name}")
         print(f"  > Format: HTML + Markdown")
+        
+        # Phase 5: Structured Extraction key mapping
+        print(f"[STEP] Phase 5/5: Structured Data Extraction...")
+        try:
+            extraction_results = extract_data(str(html_out), self.syn_map, self.syn_list, classifier=self.classifier)
+            save_outputs(extraction_results, str(self.final_output_dir), base)
+            print(f"  > Structured data saved to {self.final_output_dir}")
+        except Exception as e:
+            print(f"[FAIL] Extraction failed: {e}")
+            # Don't fail the whole pipeline if just extraction fails? 
+            # Or maybe we should return False? Let's log and keep going but mark partial success if we tracked it.
+            return False
+
         print(f"[DONE] File completed successfully.")
         return True
 

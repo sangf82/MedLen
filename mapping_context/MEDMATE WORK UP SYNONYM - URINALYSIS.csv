@@ -1,0 +1,32 @@
+KEY,SYNONYM 1,SYNONYM 2,VN SYNONYM 1,VN SYNONYM 2
+Urine cytology,Urinary cytology,Urine cytopathology,Xét nghiệm tế bào học nước tiểu,Tế bào học niệu
+Cells in Urine,Urinary cells,Urine sediment cells,Tế bào trong nước tiểu,Tế bào cặn nước tiểu
+Red Blood Cells,Erythrocytes (urine),RBCs in urine,Hồng cầu trong nước tiểu,Hồng cầu niệu
+White Blood Cells,Leukocytes (urine),WBCs in urine,Bạch cầu trong nước tiểu,Bạch cầu niệu
+WBC Clumps,WBC aggregates,Leukocyte clumps,Cục bạch cầu,Kết tụ bạch cầu
+Crystals,Urinary crystals,Crystalluria,Tinh thể trong nước tiểu,Tinh thể niệu
+Casts,Urinary casts,Cast elements,Trụ niệu,Các loại trụ
+Hyaline Cast,Hyaline cylinder,Hyaline cast (normal),Trụ hyalin,Trụ trong
+Pathological Cast,Abnormal cast,Non-hyaline cast,Trụ bệnh lý,Trụ bất thường
+Epithelial Cells,Urine epithelial cells,Epithelial elements,Tế bào biểu mô,TB biểu mô niệu
+Squamous Cells,Squamous epithelial cells,Squamous EC,Tế bào biểu mô vảy,TB vảy
+Hyaline Cells,Hyaline epithelial cells,Clear epithelial cells,Tế bào hyalin,Tế bào biểu mô trong
+Non-Squamous Cells,Non-squamous epithelial cells,Non-squamous EC,Tế bào biểu mô không vảy,TB không vảy
+Transitional Epithelial Cells,Urothelial cells,Transitional EC,Tế bào biểu mô chuyển tiếp,TB niệu mạc chuyển tiếp
+Renal Tubular Epithelial Cells,RTEC,Renal tubular cells,Tế bào ống thận,TB ống thận
+Urinalysis/ Date,Urine analysis,,Xét nghiệm nước tiểu,Phân tích nước tiểu
+Parameter,Urine parameter,Urinalysis variable,Thông số nước tiểu,Chỉ số nước tiểu
+ALB (H),Urine albumin,Microalbumin (high),Albumin niệu,Lượng albumin tăng
+GLU,Urine glucose,Glycosuria,Glucose niệu,Đường niệu
+BIL,Bilirubin (urine),Urine bilirubin,Bilirubin niệu,Bilirubin trong nước tiểu
+KET,Ketones (urine),Ketonuria,Xeton niệu,Thể xeton trong nước tiểu
+SG,Specific Gravity,Urine specific gravity,Tỷ trọng nước tiểu,SG
+BLO ,Blood in urine,Hematuria ,Máu trong nước tiểu,Hồng cầu niệu 
+pH,Urine pH,Acidity/alkalinity,Độ pH nước tiểu,pH niệu
+PRO,Protein (urine),Proteinuria ,Protein niệu,Đạm niệu 
+URO,Urobilinogen,Urine urobilinogen,Urobilinogen niệu,Urobilinogen trong nước tiểu
+NIT,Nitrite,Nitrituria,Nitrit niệu,Nitrit trong nước tiểu
+LEU,Leukocyte esterase,WBC esterase,Bạch cầu esterase,Esterase bạch cầu
+CRE,Urine creatinine,Creatinine concentration,Creatinin niệu,Nồng độ creatinin
+A:C,Albumin-to-creatinine ratio (ACR),Urine ACR,Tỷ lệ Albumin/Creatinin ,A:C 
+P:C,Protein-to-creatinine ratio (PCR),Urine PCR,Tỷ lệ Protein/Creatinin ,P:C 

@@ -14,8 +14,11 @@
 - **Automated Orchestration**:
   - Automatically checks and downloads model weights from Hugging Face if missing.
   - Manages Docker environment (`docker-compose`) and ensures server health before processing.
-- **Aesthetic CLI**: Minimal, professional terminal logging with dynamic spinners and detailed phase tracking.
-- **Flexible Outputs**: Saves results in both clean **HTML** and readable **Markdown** formats.
+- **Structured Data Mapping**:
+  - Post-processes OCR tables to map parameter names to a standardized schema using synonym dictionaries.
+  - Splits multi-table documents into distinct structured reports (Hematology, Biochemistry, etc.).
+- **Aesthetic CLI**: Minimal, professional terminal logging with dynamic spinners and detailed phase tracking (5 phases).
+- **Flexible Outputs**: Saves results in **HTML** (raw), **Markdown** (readable), and **JSON** (structured).
 
 ---
 
@@ -30,12 +33,15 @@ MedLen/
 │   ├── ocr_client.py    # API & Health communication
 │   ├── resize.py        # Image enhancement & resizing logic
 │   ├── converter.py     # Multi-format image loader
+│   ├── extractor.py     # Table extraction & schema mapping engine
 │   ├── setup_models.py  # Model weight management
 │   └── clean_cache.py   # Maintenance utility
+├── mapping_context/     # Schema & Synonym definitions
 ├── database/            # Data storage
 │   ├── input/           # Place raw images here
 │   ├── mid_img/         # Preprocessed intermediate images
-│   └── mid_ocr/         # Final OCR results (MD, HTML)
+│   ├── mid_ocr/         # Intermediate OCR results (HTL)
+│   └── output/          # Final Structured Data (JSON, MD)
 └── models/              # Model weights storage
 ```
 
@@ -89,10 +95,21 @@ uv run python main.py --limit 5
 
 ## 📄 Output Formats
 
-Every processed image generates two files in `database/mid_ocr/`:
+Every processed image generates two sets of outputs:
+1. **Intermediate (`database/mid_ocr/`)**:
+   - **`.html`**: Full structured table as raw HTML.
+   - **`.md`**: Markdown representation.
 
-1. **`.html`**: Full structured table as raw HTML, preserving complex layouts.
-2. **`.md`**: Cleaned Markdown representation for easy reading and LLM consumption.
+2. **Final Structured Data (`database/output/`)**:
+   - **Structured by Section**: If a document contains multiple tables (e.g. Hematology + Biochemistry), they are automatically split into separate files.
+   - **`.json`**: Machine-readable format mapped to a canonical schema (Standard Parameter Names, Results, Units, Normal Ranges).
+   - **`.md`**: Clean human-readable report for each section.
+
+## 🧠 Schema & Mapping
+
+The pipeline uses `mapping_context/` to map diverse hospital formats to a standard schema:
+- **`*SYNONYM*.csv` files**: Define mappings from various parameter names (e.g., "Glu", "Glucose máu", "Đường huyết") to a canonical key (e.g., "Glu").
+- **`extractor.py`**: Uses exact and fuzzy matching to standardize data during the extraction phase.
 
 ---
 

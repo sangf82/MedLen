@@ -1,0 +1,31 @@
+KEY,SYNONYM 1,SYNONYM 2,VN SYNONYM 1,VN SYNONYM 2
+Urea,Blood Urea,Urea nitrogen (Urea),Ure,Hàm lượng ure máu
+Creatinine,Serum creatinine,CRE,Creatinin,Creatinin huyết thanh
+AST (GOT),Aspartate aminotransferase,GOT,AST,GOT
+ALT (GPT),Alanine aminotransferase,GPT,ALT,GPT
+GGT,Gamma-glutamyl transferase,γ-GT,GGT,Gamma-GT
+Total Bilirubin,Bilirubin (total),TBili,Bilirubin toàn phần,Bilirubin TP
+Direct Bilirubin,Conjugated bilirubin,DBili,Bilirubin liên hợp,Bilirubin trực tiếp
+Glucose,Blood glucose,Serum glucose,Đường huyết,Glucose máu
+HbA1c,Glycated hemoglobin,Hemoglobin A1c,HbA1c,Hemoglobin glycated
+Na+,Sodium,Serum sodium,Natri,Định lượng Natri
+K+,Potassium,Serum potassium,Kali,Định lượng Kali 
+Cl-,Chloride,Serum chloride,Clorua,Định lượng Clo
+Total calcium,Serum calcium,Ca(total),Calci toàn phần,Định lượng Calci 
+Phospho,Phosphate,Inorganic phosphate (Pi),Phosphat,HPO4
+Mg,Magnesium,Serum magnesium,Magiê,Định lượng Magnesium 
+Albumin,Serum albumin,Alb,Albumin,Định lượng Albumin
+Iron,Serum iron,Fe,Sắt huyết thanh,Định lượng Sắt
+Ferritin,Serum ferritin,Ftn,Ferritin,Định lượng Ferritin
+Transferrin,Serum transferrin,Tf,Transferrin,Định lượng Transferrin 
+Total Cholesterol,Cholesterol (total),TC,Cholesterol toàn phần,Cholesterol TP
+Triglycerid,Triglycerides,TG,Triglycerid,TG
+HDL-C,High-density lipoprotein cholesterol,HDL cholesterol,HDL-C,Cholesterol HDL
+LDL-C,Low-density lipoprotein cholesterol,LDL cholesterol,LDL-C,Cholesterol LDL
+Total Protein,Serum total protein,TP,Protein toàn phần,Protein huyết thanh
+Troponin T hs,High-sensitivity Troponin T,hs-TnT,Troponin T độ nhạy cao,TnT hs
+CK (Creatine kinase),Creatine kinase,CK,Tạo phospho-creatin (CK men),CK
+CK-MB (Isozyme MB of CK),Creatine kinase-MB,CK-MB,CK-MB,Phân đoạn MB CK
+Acid Uric,Uric acid,Serum urate,Axit uric,Urate
+NT-proBNP,N-terminal pro-BNP,NT-pro Brain natriuretic peptide,NT-proBNP,Peptid bài niệu NT-proBNP
+Pro-calcitonin,Procalcitonin,PCT,Procalcitonin,PCT

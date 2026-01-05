@@ -1,0 +1,22 @@
+KEY,SYNONYM 1,SYNONYM 2,VN SYNONYM 1,VN SYNONYM 2
+pH,Blood pH,--,pH máu,Độ acid–kiềm máu
+pCO2,Partial pressure of CO2,Carbon dioxide tension,Áp suất riêng phần CO2,PCO2 máu
+pO2,Partial pressure of O2,Oxygen tension,Áp suất riêng phần O2,PO2 máu
+Na+,Sodium,Serum sodium,Natri,Natri máu
+K+,Potassium,Serum potassium,Kali,Kali máu
+Cl-,Chloride,Serum chloride,Clorua,Clo máu
+Ca++,Ionized calcium,Free calcium,Calci ion hoá,Calci tự do
+Glu,Glucose,Blood glucose,Đường huyết,Glucose máu
+Lac,Lactate,Blood lactate,Lactat,Lactate máu
+Hct,Hematocrit,PCV (packed cell volume),Hematocrit,Hct
+HCO3,Bicarbonate,Standard bicarbonate,Bicarbonat,HCO3-
+BEecf,Base excess (ECF),Base excess extracellular fluid,Thặng dư kiềm dịch ngoại bào,BE ngoại bào
+BE(B),Base excess (blood),Base excess (whole blood),Thặng dư kiềm máu,BE máu
+SO2c,Oxygen saturation (calculated),SaO2 (calculated),Độ bão hòa oxy (tính toán),SaO2 (tính)
+FMetHb,Methemoglobin fraction,Fractional MetHb,Tỷ lệ Methemoglobin,Phần trăm MetHb
+PO2(A-a),A–a gradient,Alveolar–arterial O2 difference,Chênh áp O2 phế nang–động mạch,A–a gradient
+pO2(a/A),a/A ratio,Arterial–alveolar O2 ratio ,Tỷ lệ a/A,Tỷ số động mạch/phế nang
+Qsp/Qt(est),Shunt fraction (estimated),Physiologic shunt %,Shunt sinh lý ước tính,Tỷ lệ shunt (Qsp/Qt)
+AnGap,Anion gap,AG,Khoảng trống anion,Anion gap
+MOsm,Measured osmolality,Serum osmolality,Độ thẩm thấu đo được,Áp lực thẩm thấu máu
+pO2/FiO2,PaO2/FiO2 ratio,P/F ratio,Chỉ số PaO2/FiO2,Tỷ lệ P/F

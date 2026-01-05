@@ -1,0 +1,20 @@
+{
+    "test_info": {
+        "name": "<add here>",
+        "type": "<add here>"
+    },
+    "measurements": [
+        {
+            "parameter": "<add here>",
+            "result": "<add here>",
+            "normal_range": "<add here>",
+            "unit": "<add here>"
+        },
+        {
+            "parameter": "<add here>",
+            "result": "<add here>",
+            "normal_range": "<add here>",
+            "unit": "<add here>"
+        }
+    ]
+}
