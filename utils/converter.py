@@ -5,7 +5,7 @@ from PIL import Image, ImageOps
 # Register HEIC for PIL
 pillow_heif.register_heif_opener()
 
-VALID_FORMATS = {'.jpg', '.jpeg', '.heic', '.tiff', '.tif', '.png'}
+VALID_FORMATS = {'.jpg', '.jpeg', '.heic', '.heif', '.tiff', '.tif', '.png'}
 
 def convert_to_pil(image_path: str) -> Image.Image:
     """Load image from path and return normalized PIL Image."""

@@ -1,0 +1,89 @@
+{
+    "lab-test": [
+        {
+            "parameter": "XN MIỀN DỊCH - TẾ BÀO GÓC",
+            "result": "",
+            "normal_range": "",
+            "unit": ""
+        },
+        {
+            "parameter": "Phân tích dấu ấn/ CD/ marker miễn dịch máu ngoại vi, hoặc dịch khác bằng kỹ thuật flowcytometry [CD3']",
+            "result": "",
+            "normal_range": "",
+            "unit": ""
+        },
+        {
+            "parameter": "77.08",
+            "result": "77.08",
+            "normal_range": "53 - 75",
+            "unit": "%"
+        },
+        {
+            "parameter": "4476",
+            "result": "4476",
+            "normal_range": "",
+            "unit": "Cells/μl"
+        },
+        {
+            "parameter": "Phân tích dấu ấn/ CD/ marker miễn dịch máu ngoại vi, hoặc dịch khác bằng kỹ thuật flowcytometry [CD4']",
+            "result": "",
+            "normal_range": "",
+            "unit": ""
+        },
+        {
+            "parameter": "Phân tích dấu ấn/ CD/ marker miễn dịch máu ngoại vi, hoặc dịch khác bằng kỹ thuật flowcytometry [CD8']",
+            "result": "",
+            "normal_range": "",
+            "unit": ""
+        },
+        {
+            "parameter": "33.69",
+            "result": "33.69",
+            "normal_range": "16 - 30",
+            "unit": "%"
+        },
+        {
+            "parameter": "1957",
+            "result": "1957",
+            "normal_range": "490 - 1300",
+            "unit": "Cells/μl"
+        },
+        {
+            "parameter": "Phân tích dấu ấn/ CD/ marker miễn dịch máu ngoại vi, hoặc dịch khác bằng kỹ thuật flowcytometry [CD19']",
+            "result": "",
+            "normal_range": "",
+            "unit": ""
+        },
+        {
+            "parameter": "17.74",
+            "result": "17.74",
+            "normal_range": "14 - 33",
+            "unit": "%"
+        },
+        {
+            "parameter": "1030",
+            "result": "1030",
+            "normal_range": "390 - 1400",
+            "unit": "Cells/μl"
+        },
+        {
+            "parameter": "Phân tích dấu ấn/ CD/ marker miễn dịch máu ngoại vi, hoặc dịch khác bằng kỹ thuật flowcytometry [CD56' (NK)]",
+            "result": "",
+            "normal_range": "",
+            "unit": ""
+        },
+        {
+            "parameter": "4.91",
+            "result": "4.91",
+            "normal_range": "4 - 17",
+            "unit": "%"
+        },
+        {
+            "parameter": "285",
+            "result": "285",
+            "normal_range": "130 - 720",
+            "unit": "Cells/μl"
+        }
+    ],
+    "deid_image_url": "/mid_img/20251115_182900_4add502f_deid.jpg"
+}

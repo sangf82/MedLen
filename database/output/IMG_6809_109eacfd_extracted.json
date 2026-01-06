@@ -1,0 +1,35 @@
+{
+    "lab-test": [
+        {
+            "parameter": "Na+",
+            "result": "Na+",
+            "normal_range": "136 - 145",
+            "unit": "mmol/L"
+        },
+        {
+            "parameter": "K+",
+            "result": "K+",
+            "normal_range": "3.5 - 5.1",
+            "unit": "mmol/L"
+        },
+        {
+            "parameter": "CL-(H)",
+            "result": "CL-(H)",
+            "normal_range": "98 - 107",
+            "unit": "mmol/L"
+        },
+        {
+            "parameter": "Định lượng Bilirubin toàn phần -- [Mẫu][Không thanh toán đối với các xét nghiệm Bilirubin gián tiếp; Tỷ lệ A/G là những xét nghiệm có thể ngoại suy]",
+            "result": "Định lượng Bilirubin toàn phần -- [Mẫu][Không thanh toán đối với các xét nghiệm Bilirubin gián tiếp; Tỷ lệ A/G là những xét nghiệm có thể ngoại suy]",
+            "normal_range": "3.4 - 20.5",
+            "unit": "μmol/l"
+        },
+        {
+            "parameter": "Định lượng Protein toàn phần -- [Mẫu][Mối chất]/(L)",
+            "result": "Định lượng Protein toàn phần -- [Mẫu][Mối chất]/(L)",
+            "normal_range": "64 - 83",
+            "unit": "g/L"
+        }
+    ],
+    "deid_image_url": "/mid_img/IMG_6809_109eacfd_deid.jpg"
+}

@@ -53,7 +53,7 @@ export default function FileUpload({ onUpload, isProcessing, className, showPrev
     setPreview(null);
 
     try {
-        if (file.type === "image/heic" || file.name.toLowerCase().endsWith(".heic")) {
+        if (file.type === "image/heic" || file.name.toLowerCase().endsWith(".heic") || file.name.toLowerCase().endsWith(".heif")) {
             // Convert HEIC to PNG for preview AND processing if needed
             const heic2any = (await import("heic2any")).default;
             const blob = await heic2any({
@@ -98,7 +98,7 @@ export default function FileUpload({ onUpload, isProcessing, className, showPrev
   }, [preview]);
 
   return (
-    <div className={cn("w-full h-full flex flex-col", className)}>
+    <div className={cn("w-full flex flex-col", className)}>
       <AnimatePresence mode="wait">
         {!selectedFile ? (
             <motion.div
@@ -106,7 +106,7 @@ export default function FileUpload({ onUpload, isProcessing, className, showPrev
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               className={cn(
-                "relative flex flex-col items-center justify-center w-full h-full border-2 border-dashed rounded-xl transition-all duration-300 cursor-pointer overflow-hidden group min-h-[200px]",
+                "relative flex flex-col items-center justify-center w-full border-2 border-dashed rounded-xl transition-all duration-300 cursor-pointer overflow-hidden group min-h-[280px]",
                 dragActive 
                   ? "border-primary bg-primary/5" 
                   : "border-border bg-surface hover:border-primary/50 hover:bg-surface-hover"
@@ -121,7 +121,7 @@ export default function FileUpload({ onUpload, isProcessing, className, showPrev
                 ref={inputRef}
                 className="hidden"
                 type="file"
-                accept="image/*,.pdf,.heic"
+                accept="image/*,.pdf,.heic,.heif"
                 onChange={handleChange}
               />
               
@@ -137,7 +137,7 @@ export default function FileUpload({ onUpload, isProcessing, className, showPrev
                     Click to upload or drag and drop
                   </p>
                   <p className="text-sm text-gray-500 mt-1">
-                    Supports JPG, PNG, HEIC, TIFF
+                    Supports JPG, PNG, HEIC, HEIF, TIFF
                   </p>
                 </div>
               </div>
