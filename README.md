@@ -59,6 +59,8 @@ MedLen/
 
 ### 1. Initialization
 
+> **Note**: For a detailed setup guide, including potentially missing API keys and manual model download steps, please refer to the [Reproduction Guide](docs/REPRODUCE.md). For a technical deep dive, see the [System Overview](docs/overview.md). If you encounter issues, check context [Troubleshooting Guide](docs/TROUBLESHOOTING.md).
+
 Clone the repository and install dependencies using `uv`:
 
 ```powershell
@@ -96,6 +98,7 @@ uv run python main.py --limit 5
 ## 📄 Output Formats
 
 Every processed image generates two sets of outputs:
+
 1. **Intermediate (`database/mid_ocr/`)**:
    - **`.html`**: Full structured table as raw HTML.
    - **`.md`**: Markdown representation.
@@ -108,6 +111,7 @@ Every processed image generates two sets of outputs:
 ## 🧠 Schema & Mapping
 
 The pipeline uses `mapping_context/` to map diverse hospital formats to a standard schema:
+
 - **`*SYNONYM*.csv` files**: Define mappings from various parameter names (e.g., "Glu", "Glucose máu", "Đường huyết") to a canonical key (e.g., "Glu").
 - **`extractor.py`**: Uses exact and fuzzy matching to standardize data during the extraction phase.
 

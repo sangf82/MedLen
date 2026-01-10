@@ -23,6 +23,9 @@ load_dotenv()
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 sys.path.append(str(BASE_DIR))
 
+# Critical: Change CWD to root so main.py and utils can find 'database/', 'models/', etc.
+os.chdir(BASE_DIR)
+
 # Import the pipeline
 from main import MedLenPipeline
 
@@ -223,4 +226,10 @@ def run_pipeline(file_path: str):
         sys.stdout = old_stdout
 
 if __name__ == "__main__":
+    # Optional: Serve Frontend if built
+    frontend_dist = BASE_DIR / "demo" / "frontend" / "out"
+    if frontend_dist.exists():
+        app.mount("/", StaticFiles(directory=str(frontend_dist), html=True), name="frontend")
+        print("[INFO] Serving static frontend from demo/frontend/out")
+    
     uvicorn.run(app, host="0.0.0.0", port=8000)

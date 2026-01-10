@@ -1,0 +1,23 @@
+{
+    "lab-test": [
+        {
+            "parameter": "Định lượng kháng thể kháng nhân và kháng thể kháng chuỗi kép (ANA_DsDNA)",
+            "result": "",
+            "normal_range": "",
+            "unit": ""
+        },
+        {
+            "parameter": "- Kháng thể kháng nhân (anti-ANA)(H)",
+            "result": ">400 -- Dương tính",
+            "normal_range": "0 - 40 (Âm tính)",
+            "unit": "AU/mL"
+        },
+        {
+            "parameter": "- Kháng thể kháng dsDNA (anti-dsDNA)(H)",
+            "result": ">800 -- Dương tính",
+            "normal_range": "0 - 30 (Âm tính)",
+            "unit": "IU/mL"
+        }
+    ],
+    "deid_image_url": "/mid_img/Mi_n_d_ch_-_Immunology_55e77cf5_deid.jpg"
+}

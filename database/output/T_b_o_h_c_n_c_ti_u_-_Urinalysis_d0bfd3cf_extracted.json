@@ -1,0 +1,53 @@
+{
+    "lab-test": [
+        {
+            "parameter": "Xét nghiệm tê bào trong nước tiểu (bằng máy tự động)",
+            "result": "",
+            "normal_range": "",
+            "unit": ""
+        },
+        {
+            "parameter": "- Hồng cầu(H -- (đã kiểm tra))",
+            "result": "452.9",
+            "normal_range": "< 23",
+            "unit": "Tê bào/μl"
+        },
+        {
+            "parameter": "- Bạch cầu(H -- (đã kiểm tra))",
+            "result": "132.4",
+            "normal_range": "< 25",
+            "unit": "Tê bào/μl"
+        },
+        {
+            "parameter": "- Bạch cầu kết cụm",
+            "result": "2.5",
+            "normal_range": "< 23",
+            "unit": "Cụm/μl"
+        },
+        {
+            "parameter": "- Tinh thể",
+            "result": "0.0",
+            "normal_range": "< 10",
+            "unit": "Tinh thể/μl"
+        },
+        {
+            "parameter": "- Trung niệu(H -- (đã kiểm tra))",
+            "result": "9.79",
+            "normal_range": "< 1",
+            "unit": "Tru/μl"
+        },
+        {
+            "parameter": "- Trung trong(H)",
+            "result": "3.21",
+            "normal_range": "< 1",
+            "unit": "Tru/μl"
+        },
+        {
+            "parameter": "- Trung bệnh lý",
+            "result": "6.57",
+            "normal_range": "< 1",
+            "unit": "Tru/ul"
+        }
+    ],
+    "deid_image_url": "/mid_img/T_b_o_h_c_n_c_ti_u_-_Urinalysis_d0bfd3cf_deid.jpg"
+}
