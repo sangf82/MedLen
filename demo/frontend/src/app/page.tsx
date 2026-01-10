@@ -1,26 +1,79 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { UploadCloud, Sparkles, Loader2, Check } from "lucide-react";
+import { UploadCloud, Sparkles, Loader2, Check, CheckCircle } from "lucide-react";
 import FileUpload from "@/components/FileUpload";
-import LogViewer from "@/components/LogViewer";
 import ResultPanel from "@/components/ResultPanel";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 
+const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://medlen-be.botnow.online";
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "wss://medlen-be.botnow.online";
+
 export default function Home() {
   const [logs, setLogs] = useState<string[]>([]);
+  const logEndRef = useRef<HTMLPreElement>(null);
+  
+  // Auto-scroll logs
+  useEffect(() => {
+    if (logEndRef.current) {
+        logEndRef.current.scrollTop = logEndRef.current.scrollHeight;
+    }
+  }, [logs]);
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [resultFilename, setResultFilename] = useState<string | null>(null);
   const [currentFile, setCurrentFile] = useState<string | null>(null);
   const [deidUrl, setDeidUrl] = useState<string | null>(null);
-  
+  const [error, setError] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [processingStep, setProcessingStep] = useState<{step: number; phase: string; deid_ready: boolean}>({step: 0, phase: "pending", deid_ready: false});
+  const currentFileRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    currentFileRef.current = currentFile;
+  }, [currentFile]);
+
+  // Detect mobile
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 1024);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
   // WebSocket connection
   useEffect(() => {
-    const ws = new WebSocket("ws://localhost:8000/ws/logs");
+    const ws = new WebSocket(`${WS_URL}/ws/logs`);
 
     ws.onmessage = (event) => {
       setLogs((prev) => [...prev, event.data]);
+
+      // Immediate update for De-ID image via WebSocket
+      if (typeof event.data === 'string') {
+          // Detect De-ID Image
+          if (event.data.includes("Saved de-identified image")) {
+              const file = currentFileRef.current;
+              if (file) {
+                  console.log("[Page] WebSocket detected De-ID ready for:", file);
+                  const baseName = file.replace(/\.[^/.]+$/, "");
+                  const deidFilename = `${baseName}_deid.jpg`;
+                  setDeidUrl((prev) => prev || `${BACKEND_URL}/mid_img/${deidFilename}?t=${Date.now()}`);
+              }
+          }
+          
+          // Detect Progress Phase for immediate UI update
+          const phaseMatch = event.data.match(/Phase (\d+)/);
+          if (phaseMatch) {
+              const step = parseInt(phaseMatch[1]);
+              setProcessingStep(prev => ({
+                  ...prev,
+                  step: step,
+                  // Map simple phases if needed, mostly for debug/logging
+                  phase: step === 3 ? "deid" : step === 4 ? "ocr" : prev.phase
+              }));
+          }
+      }
     };
 
     return () => {
@@ -33,13 +86,14 @@ export default function Home() {
     setLogs([]); // Clear logs for new run
     setResultFilename(null);
     setDeidUrl(null);
+    setError(null);
     setCurrentFile(file.name);
 
     const formData = new FormData();
     formData.append("file", file);
 
     try {
-      const res = await fetch("http://localhost:8000/upload", {
+      const res = await fetch(`${BACKEND_URL}/upload`, {
         method: "POST",
         body: formData,
       });
@@ -47,12 +101,10 @@ export default function Home() {
       const data = await res.json();
       
       if (res.ok) {
-         // Upload successful, updated currentFile with safe name
          const safeFilename = data.filename;
          setCurrentFile(safeFilename);
 
-         // Trigger processing with SAFE filename
-         const processRes = await fetch(`http://localhost:8000/process/${safeFilename}`, {
+         const processRes = await fetch(`${BACKEND_URL}/process/${safeFilename}`, {
              method: "POST"
          });
          
@@ -72,235 +124,234 @@ export default function Home() {
     }
   };
 
-  // Monitor logs and POLL for completion (robust fallback)
+  // Error detection from logs (separate from polling)
   useEffect(() => {
-      if (!isProcessing || !currentFile) return;
-
-      // Check logs
-      if (logs.some(l => l.includes("[DONE]") || l.includes("completed successfully"))) {
+      if (!isProcessing) return;
+      const failLog = logs.find(l => l.includes("[FAIL]") || l.includes("[ERROR]"));
+      if (failLog) {
           setIsProcessing(false);
-          setResultFilename(currentFile);
+          setError(failLog.replace(/\[FAIL\]|\[ERROR\]/g, "").trim());
+      }
+  }, [logs, isProcessing]);
+
+  // Polling logic - polls /status every 1 second for real-time updates
+  // Polling logic - polls /status every 1 second for real-time updates
+  useEffect(() => {
+      // Safety check: if processing but no file, reset
+      if (isProcessing && !currentFile) {
+          console.warn("[Page] Processing state active but no file. Resetting.");
+          setIsProcessing(false);
           return;
       }
 
-      // Poll for results every 2 seconds
+      if (!isProcessing || !currentFile) return;
+
+      const targetFile = currentFile;
+      console.log(`[Page] Polling started for: ${targetFile}`);
+
       const interval = setInterval(async () => {
           try {
-              // 1. Check for De-identified image availability (Early Preview)
-              if (!deidUrl && currentFile) {
-                 const baseName = currentFile.replace(/\.[^/.]+$/, "");
-                 const imgUrl = `http://localhost:8000/mid_img/${baseName}_deid.jpg`;
-                 try {
-                     const imgRes = await fetch(imgUrl, { method: "HEAD" });
-                     if (imgRes.ok) {
-                         setDeidUrl(imgUrl);
-                     }
-                 } catch (e) {
-                     // Ignore image check errors
-                 }
-              }
-
-              // 2. Check for final results
-              const res = await fetch(`http://localhost:8000/results/${encodeURIComponent(currentFile)}`);
-              if (res.ok) {
-                  const data = await res.json();
-                  if (data.results && data.results.length > 0) {
-                      // Results found! Process finished.
+              const baseName = targetFile.replace(/\.[^/.]+$/, "");
+              const deidFilename = `${baseName}_deid.jpg`;
+              
+              // Get status from backend (includes step info)
+              const statusRes = await fetch(`${BACKEND_URL}/status/${encodeURIComponent(targetFile)}`);
+              if (statusRes.ok) {
+                  const statusData = await statusRes.json();
+                  
+                  // Update processing step for UI animation
+                  if (statusData.step !== undefined) {
+                      setProcessingStep({
+                          step: statusData.step,
+                          phase: statusData.phase || "pending",
+                          deid_ready: statusData.deid_ready || false
+                      });
+                  }
+                  
+                  // Set deid image URL when ready
+                  if (statusData.deid_ready) {
+                      setDeidUrl((prev) => prev || `${BACKEND_URL}/mid_img/${deidFilename}?t=${Date.now()}`);
+                  }
+                  
+                  // Check if completed or failed
+                  if (statusData.status === "completed") {
+                      console.log(`[Page] Processing COMPLETED for ${targetFile}`);
+                      setDeidUrl((prev) => prev || `${BACKEND_URL}/mid_img/${deidFilename}?t=${Date.now()}`);
+                      setResultFilename(targetFile); // Ensure valid file is passed to results
                       setIsProcessing(false);
-                      setResultFilename(currentFile);
-                      
-                      // Construct de-id URL (assuming convention matches backend)
-                      const baseName = currentFile.replace(/\.[^/.]+$/, "");
-                      setDeidUrl(`http://localhost:8000/mid_img/${baseName}_deid.jpg`);
+                      setProcessingStep({step: 7, phase: "completed", deid_ready: true});
+                      clearInterval(interval);
+                      return;
+                  }
+                  
+                  if (statusData.status === "failed") {
+                      console.error(`[Page] Processing FAILED for ${targetFile}: ${statusData.error}`);
+                      setError(statusData.error || "Processing failed");
+                      setIsProcessing(false);
+                      clearInterval(interval);
+                      return;
                   }
               }
           } catch (e) {
-              // Ignore polling errors
+              console.log("Polling error:", e);
           }
-      }, 2000);
+      }, 500); // Poll every 500ms for faster feedback
 
       return () => clearInterval(interval);
-  }, [logs, isProcessing, currentFile]);
+  }, [isProcessing, currentFile]); // Only depend on these two
 
-  const [leftWidth, setLeftWidth] = useState(50); // Percentage
+  const [leftWidth, setLeftWidth] = useState(50);
   const [isDragging, setIsDragging] = useState(false);
-  const dragRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
         if (!isDragging) return;
         const newWidth = (e.clientX / window.innerWidth) * 100;
-        if (newWidth > 20 && newWidth < 80) { // Limits
-            setLeftWidth(newWidth);
-        }
+        if (newWidth > 20 && newWidth < 80) setLeftWidth(newWidth);
     };
-
-    const handleMouseUp = () => {
-        setIsDragging(false);
-        document.body.style.cursor = 'default';
-        document.body.style.userSelect = 'auto'; 
-    };
-
+    const handleMouseUp = () => setIsDragging(false);
     if (isDragging) {
         document.addEventListener('mousemove', handleMouseMove);
         document.addEventListener('mouseup', handleMouseUp);
-        document.body.style.cursor = 'col-resize';
-        document.body.style.userSelect = 'none'; // Prevent selection while dragging
     }
-
     return () => {
         document.removeEventListener('mousemove', handleMouseMove);
         document.removeEventListener('mouseup', handleMouseUp);
-        document.body.style.cursor = 'default';
-        document.body.style.userSelect = 'auto';
     };
   }, [isDragging]);
 
   return (
     <div className="flex flex-col h-screen bg-background text-foreground overflow-hidden font-sans">
-      {/* 1. Top Bar */}
       <header className="h-14 border-b border-border bg-[#0a0a0a] flex items-center justify-between px-4 shrink-0">
          <div className="flex items-center gap-3">
-             <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center">
+             <div className="w-8 h-8 bg-primary rounded-md flex items-center justify-center shadow-[0_0_15px_rgba(var(--primary-rgb),0.3)]">
                  <Sparkles className="w-5 h-5 text-black" />
              </div>
-             <h1 className="font-bold text-xl tracking-wide">MedLen <span className="text-gray-500 font-normal">Playground</span></h1>
+             <h1 className="font-bold text-lg lg:text-xl tracking-tight">MedLen <span className="hidden sm:inline text-gray-600 font-normal">Playground</span></h1>
          </div>
-         <div className="flex items-center gap-4 text-sm">
-             <div className="px-3 py-1.5 bg-surface rounded border border-border text-gray-400 font-medium">
-                 Model: Chandra-GGUF (v1.2)
+         <div className="flex items-center gap-3">
+             <div className="px-3 py-1 bg-[#111] rounded-full border border-border text-[10px] lg:text-xs text-gray-500 font-mono">
+                 Chandra-GGUF v1.2
              </div>
          </div>
       </header>
 
-      {/* 2. Main Split View */}
-      <div className="flex-1 flex overflow-hidden relative">
-         {/* Connection Error Banner */}
-         {logs.some(l => l.includes("[ERROR] Connection failed")) && (
-             <div className="absolute top-0 left-0 right-0 z-[60] bg-red-500/90 text-white text-xs font-bold px-4 py-1 text-center shadow-lg backdrop-blur-sm">
-                 ⚠ Backend Connection Failed. Ensure server is running.
+      <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden relative">
+         {error && (
+             <div className="absolute top-0 left-0 right-0 z-[60] bg-red-600 text-white text-[10px] lg:text-xs font-bold px-4 py-2 flex items-center justify-between shadow-lg">
+                 <span>⚠ ERROR: {error}</span>
+                 <button onClick={() => setError(null)} className="opacity-70 hover:opacity-100 font-bold ml-4">✕</button>
              </div>
          )}
         
-        {/* Left Panel: Input / File Viewer */}
         <div 
-            style={{ width: `${leftWidth}%` }}
-            className="border-r border-border bg-[#050505] flex flex-col min-w-0 relative shrink-0"
+            style={{ width: isMobile ? '100%' : `${leftWidth}%` }}
+            className="border-b lg:border-r lg:border-b-0 border-border bg-[#050505] flex flex-col min-w-0 relative shrink-0"
         >
-             {/* Matching Height with ResultPanel Header (approx 52px with py-2) */}
              <div className="h-[52px] border-b border-border bg-[#0a0a0a] flex items-center px-4 justify-between shrink-0 z-10">
-                 <span className="text-xs font-medium text-gray-400">Input Document</span>
+                 <span className="text-[10px] uppercase tracking-widest font-bold text-gray-500">Input Document</span>
                  {resultFilename && (
                      <button 
-                        onClick={() => {
-                            setResultFilename(null);
-                            setDeidUrl(null);
-                            setLogs([]);
-                            setIsProcessing(false);
-                            // Force reload - crude but effective for demo
-                            window.location.reload(); 
-                        }}
-                        className="text-[10px] text-red-400 hover:text-red-300 transition-colors"
+                        onClick={() => window.location.reload()}
+                        className="text-[10px] font-bold text-red-500/70 hover:text-red-500 transition-colors uppercase tracking-wider"
                      >
-                        Clear
+                        Reset Application
                      </button>
                  )}
              </div>
-                          <div className="flex-1 relative overflow-hidden bg-dots-pattern flex items-center justify-center">
-                  {deidUrl ? (
-                      <div className="relative w-full h-full flex flex-col">
-                          <div className="absolute top-2 left-2 z-20 bg-black/70 text-green-400 text-[10px] px-2 py-1 rounded border border-green-500/30 backdrop-blur-sm">
-                             DE-IDENTIFIED PREVIEW
-                          </div>
-                          <img 
-                            src={deidUrl} 
-                            alt="De-identified" 
-                            className="w-full h-full object-contain p-4"
-                          />
-                      </div>
-                  ) : (
-                      <FileUpload 
-                        onUpload={handleUpload} 
-                        isProcessing={isProcessing} 
-                        showPreview={!isProcessing}
-                        className="w-full max-w-xl h-64" 
-                      />
-                  )}
+             <div className="flex-1 relative overflow-hidden bg-dots-pattern flex items-center justify-center">
+                   {deidUrl ? (
+                       <div className="relative w-full h-full flex items-center justify-center p-4 lg:p-8 bg-[#020202]">
+                           <div className={`absolute top-4 left-4 z-20 text-[9px] font-bold px-2 py-1 rounded border backdrop-blur-md shadow-lg flex items-center gap-2 ${isProcessing ? 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30' : 'bg-primary/20 text-primary border-primary/30'}`}>
+                              {isProcessing ? (
+                                  <><Loader2 className="w-3 h-3 animate-spin" /> PROCESSING</>
+                              ) : (
+                                  <><CheckCircle className="w-3 h-3" /> DE-IDENTIFIED</>
+                              )}
+                           </div>
+                           <img 
+                             src={deidUrl} 
+                             alt="De-identified" 
+                             className="max-w-full max-h-full w-auto h-auto object-contain shadow-[0_20px_60px_rgba(0,0,0,0.8)] rounded border border-white/5"
+                           />
+                       </div>
+                   ) : isProcessing ? (
+                       <div className="flex flex-col items-center justify-center text-gray-600 p-8">
+                           <Loader2 className="w-12 h-12 animate-spin text-primary/50 mb-4" />
+                           <p className="text-xs text-gray-500">Preparing de-identified preview...</p>
+                       </div>
+                   ) : (
+                       <div className="w-full h-full p-4 lg:p-12 flex items-center justify-center">
+                            <FileUpload 
+                                onUpload={handleUpload} 
+                                isProcessing={isProcessing} 
+                                showPreview={!isProcessing}
+                                className="w-full max-w-md aspect-[1.5/1]" 
+                            />
+                       </div>
+                   )}
               </div>
         </div>
 
-        {/* Resizer Handle */}
         <div
-            className="w-[1px] bg-border hover:bg-primary cursor-col-resize relative z-50 transition-colors flex-none group"
+            className="hidden lg:block w-[1px] bg-border hover:bg-primary/50 cursor-col-resize relative z-50 transition-colors flex-none"
             onMouseDown={() => setIsDragging(true)}
-        >
-             {/* Extended Hit Area */}
-             <div className="absolute inset-y-0 -left-1 -right-1 bg-transparent" />
-        </div>
+        />
 
-        {/* Right Panel: Results / Processing Status */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#0a0a0a] relative">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#0a0a0a] relative min-h-[400px]">
              {isProcessing ? (
-                 <div className="absolute inset-0 flex flex-col items-center justify-center p-8 bg-surface/50 backdrop-blur-sm z-20">
-                     <div className="w-full max-w-sm space-y-6">
-                         
-                         {/* Steps Checklist */}
+                 <div className="absolute inset-0 flex flex-col bg-surface/80 backdrop-blur-xl z-20 overflow-y-auto">
+                     <div className="m-auto w-full max-w-md p-8 space-y-6">
                          <div className="space-y-4">
                              <ProcessingStep 
                                 label="Uploading Document" 
-                                status={logs.length > 0 ? "completed" : "active"} 
+                                status={processingStep.step >= 1 ? "completed" : "active"} 
                              />
                              <ProcessingStep 
-                                label="Preprocessing & De-ID" 
-                                status={logs.some(l => l.includes("Phase 4")) ? "completed" : logs.some(l => l.includes("Phase 2")) ? "active" : "pending"} 
+                                label="Preprocessing" 
+                                status={processingStep.step >= 3 ? "completed" : processingStep.step >= 2 ? "active" : "pending"} 
+                             />
+                             <ProcessingStep 
+                                label="De-identification" 
+                                status={processingStep.step >= 4 ? "completed" : processingStep.step >= 3 ? "active" : "pending"} 
                              />
                              <ProcessingStep 
                                 label="OCR Analysis" 
-                                status={logs.some(l => l.includes("Phase 5")) ? "completed" : logs.some(l => l.includes("Phase 4")) ? "active" : "pending"} 
+                                status={processingStep.step >= 5 ? "completed" : processingStep.step >= 4 ? "active" : "pending"} 
                              />
                              <ProcessingStep 
                                 label="Extracting Data" 
-                                status={resultFilename ? "completed" : logs.some(l => l.includes("Phase 5")) ? "active" : "pending"} 
+                                status={processingStep.step >= 7 ? "completed" : processingStep.step >= 6 ? "active" : "pending"} 
                              />
                          </div>
-
-                         {resultFilename && (
-                             <motion.div 
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className="text-center text-green-400 text-sm font-medium"
-                             >
-                                Processing Complete!
-                             </motion.div>
-                         )}
                      </div>
                  </div>
              ) : resultFilename ? (
                  <ResultPanel filename={resultFilename} className="h-full border-none rounded-none shadow-none" />
              ) : (
-                 <div className="flex-1 flex flex-col items-center justify-center text-gray-800 dark:text-gray-700 select-none">
-                     <div className="w-16 h-16 rounded-full bg-surface border border-border flex items-center justify-center mb-4">
-                        <Sparkles className="w-6 h-6 text-gray-600" />
-                     </div>
-                     <p className="text-sm font-medium">Extraction results will appear here</p>
+                 <div className="flex-1 flex flex-col items-center justify-center text-gray-700 select-none p-8 text-center">
+                      <div className="w-16 h-16 rounded-full bg-[#111] border border-border flex items-center justify-center mb-6">
+                         <Sparkles className="w-8 h-8 text-gray-800" />
+                      </div>
+                      <h3 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Awaiting Data</h3>
+                      <p className="text-xs text-gray-600 max-w-xs leading-relaxed">Uploaded laboratory results will be structured and analyzed by AI here.</p>
                  </div>
              )}
         </div>
-
       </div>
 
-      {/* 3. Bottom Status Bar */}
-      <footer className="h-10 border-t border-border bg-[#050505] flex items-center px-4 gap-6 shrink-0 text-sm font-mono tracking-tight text-gray-400 relative">
-           <div className="flex items-center gap-2 absolute left-4">
-               <div className={`w-2.5 h-2.5 rounded-full ${isProcessing ? 'bg-yellow-500 animate-pulse' : resultFilename ? 'bg-green-500' : 'bg-gray-700'}`} />
-               <span className="uppercase font-semibold">
-                   {isProcessing ? "Processing" : resultFilename ? "Ready" : "Idle"}
+      <footer className="h-10 border-t border-border bg-[#050505] flex items-center px-4 justify-between shrink-0 text-[10px] font-mono tracking-tighter text-gray-500">
+           <div className="flex items-center gap-2">
+               <div className={`w-1.5 h-1.5 rounded-full ${isProcessing ? 'bg-yellow-500 animate-pulse' : error ? 'bg-red-500' : resultFilename ? 'bg-green-500' : 'bg-gray-800'}`} />
+               <span className="uppercase font-bold">
+                   {isProcessing ? "Processing" : error ? "Failed" : resultFilename ? "Ready" : "Standby"}
                </span>
            </div>
-           
-           {/* Center Logs */}
-           <div className="flex-1 flex justify-center text-gray-500 truncate max-w-2xl mx-auto">
-               {logs.length > 0 ? logs[logs.length - 1].replace(/\[.*?\]/g, "").trim() : "System Ready"}
+           <div className="truncate max-w-md opacity-50 px-4">
+               {logs.length > 0 ? logs[logs.length - 1].replace(/\[.*?\]/g, "").trim() : "System ready for input"}
+           </div>
+           <div className="hidden sm:block">
+               MedLen AI Engine v1.0
            </div>
       </footer>
     </div>
@@ -310,22 +361,22 @@ export default function Home() {
 function ProcessingStep({ label, status }: { label: string; status: "pending" | "active" | "completed" }) {
     return (
         <div className="flex items-center gap-4">
-            <div className="relative flex items-center justify-center w-6 h-6">
+            <div className="relative flex items-center justify-center w-5 h-5 shrink-0">
                 {status === "completed" && (
-                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="bg-primary rounded-full p-1">
-                        <Check className="w-3 h-3 text-black" strokeWidth={3} />
+                    <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="bg-primary rounded-full p-1 shadow-[0_0_10px_rgba(var(--primary-rgb),0.5)]">
+                        <Check className="w-2.5 h-2.5 text-black" strokeWidth={4} />
                     </motion.div>
                 )}
                 {status === "active" && (
-                    <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                 )}
                 {status === "pending" && (
-                    <div className="w-5 h-5 border-2 border-gray-700 rounded-full" />
+                    <div className="w-4 h-4 border border-gray-800 rounded-full" />
                 )}
             </div>
             <span className={cn(
-                "text-base font-semibold transition-colors",
-                status === "active" ? "text-white" : status === "completed" ? "text-gray-300" : "text-gray-600"
+                "text-sm font-bold tracking-tight transition-colors",
+                status === "active" ? "text-white" : status === "completed" ? "text-gray-400" : "text-gray-700"
             )}>
                 {label}
             </span>

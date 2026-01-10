@@ -4,24 +4,26 @@ import os
 import json
 import time
 from dotenv import load_dotenv
-# Suppress Google Generative AI deprecation warning
-import warnings
-with warnings.catch_warnings():
-    warnings.simplefilter("ignore")
-    import google.generativeai as genai
+from google import genai
+from google.genai import types
 
 load_dotenv()
 
 class Anonymizer:
     def __init__(self):
         # Configure Gemini
+        self.client = None
+        self.model = None  # Always initialize model attribute
+        
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             print("WARNING: GEMINI_API_KEY not found in environment. PII detection will be limited to keywords.")
-            self.model = None
         else:
-            genai.configure(api_key=api_key)
-            self.model = genai.GenerativeModel('gemini-2.5-flash')
+            try:
+                self.client = genai.Client(api_key=api_key)
+                self.model = True  # Flag to indicate Gemini is available
+            except Exception as e:
+                print(f"ERROR: Failed to initialize Gemini client: {e}")
 
         # Fallback Keywords
         self.sensitive_keywords = [
@@ -49,7 +51,7 @@ class Anonymizer:
         
         full_text_payload = "\n".join(text_segments)
         
-        if self.model:
+        if self.model and self.client:
             max_retries = 3
             retry_delay = 5  # Start with 5 seconds
             
@@ -79,7 +81,13 @@ class Anonymizer:
                     {full_text_payload}
                     """
                     
-                    response = self.model.generate_content(prompt)
+                    response = self.client.models.generate_content(
+                        model='gemini-2.0-flash',
+                        config=types.GenerateContentConfig(
+                            system_instruction="You are a PII detection system for medical documents. identified indices for: Patient Names, Dates of Birth, Patient IDs, Phone Numbers, Addresses, Sex/Gender."
+                        ),
+                        contents=prompt
+                    )
                     response_text = response.text.strip()
                     
                     # Extract JSON from response (handle potential markdown formatting)
@@ -104,7 +112,8 @@ class Anonymizer:
                         print(f"  Gemini API Error: {e}. Falling back to keywords.")
                         break
         
-        # Keyword-based fallback
+        # Keyword-based fallback (Only if Gemini is NOT available/enabled)
+        print("  Using keyword-based PII detection fallback...")
         for i, (bbox, text, prob) in enumerate(ocr_results):
             text_lower = text.lower()
             is_sensitive = False

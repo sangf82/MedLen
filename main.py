@@ -161,8 +161,16 @@ class MedLenPipeline:
         try:
             deid_path = self._deidentify_image(mid_path, path.stem)
         except Exception as e:
-            print(f"[WARN] De-identification failed: {e}. Using original image.")
-            deid_path = mid_path
+            msg = f"[FAIL] De-identification failed: {e}"
+            print(msg)
+            # Ensure consistency: save original as deid version for UI before stopping
+            deid_path = self.deid_output_dir / f"{path.stem}_deid.jpg"
+            try:
+                import shutil
+                shutil.copy2(mid_path, deid_path)
+            except:
+                pass
+            return False
 
         # Phase 4: OCR Inference (use de-identified image)
         print(f"[STEP] Phase 4/6: Transcribing with Chandra GGUF...")
