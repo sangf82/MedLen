@@ -13,3 +13,5 @@ wheels/
 models/*.gguf
 models/.cache
 
+.env
+
