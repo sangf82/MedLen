@@ -93,7 +93,6 @@ uv run python main.py --file "path/to/your/image.jpg"
 uv run python main.py --limit 5
 ```
 
-
 ---
 
 ## 💻 Web Demo
@@ -101,14 +100,17 @@ uv run python main.py --limit 5
 MedLen includes a modern web interface for interactive visualizations and testing.
 
 ### 1. Start the Backend API
+
 The backend acts as a bridge between the pipeline and the UI. It will strictly enforce one request at a time to manage GPU resources.
 
 ```powershell
 uv run python demo/backend/server.py
 ```
-*Server runs on: http://localhost:8000*
+
+*Server runs on: <http://localhost:8000>*
 
 ### 2. Start the Frontend
+
 In a new terminal window:
 
 ```powershell
@@ -116,9 +118,11 @@ cd demo/frontend
 npm install  # (First time only)
 npm run dev
 ```
-*App runs on: http://localhost:3000*
+
+*App runs on: <http://localhost:3000>*
 
 ### 3. Usage
+
 Open [http://localhost:3000](http://localhost:3000) in your browser. You can drag and drop medical documents to see the real-time processing pipeline, including de-identification steps and final structured output.
 
 ---
