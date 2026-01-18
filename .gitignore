@@ -14,4 +14,4 @@ models/*.gguf
 models/.cache
 
 .env
-
+database/*
